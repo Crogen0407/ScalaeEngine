@@ -1,14 +1,14 @@
 struct VS_INPUT
 {
     float4 position : POSITION;
-    float4 color : COLOR;
+    //float4 color : COLOR;
     float2 uv : TEXCOORD;
 };
 
 struct VS_OUTPUT
 {
     float4 position : SV_POSITION;
-    float4 color : COLOR;
+    //float4 color : COLOR;
     float2 uv : TEXCOORD;
 };
 
@@ -27,7 +27,7 @@ VS_OUTPUT VS(VS_INPUT input)
     position = mul(position, matProjection);
     
     output.position = position;
-    output.color = input.color;
+    //output.color = input.color;
     output.uv = input.uv;
 
     return output;

@@ -1,9 +1,15 @@
 #include "DirectX11GraphicModule.h"
-#include "../../../Geometry/GeometryTester/Public/GeometryTester.h"
+#include "../../../Geometry/GeometryFactory/Public/GeometryFactory.h"
 
 void DirectX11GraphicModule::Initialize(HWND hWnd)
 {
 	CeateDeviceAndSwapChain(hWnd);
+
+	_vertexBuffer = make_shared<VertexBuffer>(_device);
+	_indexBuffer = make_shared<IndexBuffer>(_device);
+	_inputLayout = make_shared<InputLayout>(_device);;
+	_geometry = make_shared<Geometry<VertexTextureData>>();
+
 	CreateRenderTargetView();
 	SetViewport();
 
@@ -82,8 +88,11 @@ void DirectX11GraphicModule::SetViewport()
 
 void DirectX11GraphicModule::CreateGeometry()
 {
-	_geometryTester = new GeometryTester();
-	_geometryTester->TestGeometry(_device, _vsBlob);
+	GeometryFactory::CreateRectangle(_geometry);
+
+	_vertexBuffer->Create(_geometry->GetVertices());
+	_indexBuffer->Create(_geometry->GetIndices());
+	_inputLayout->Create(_vsBlob, VertexTextureData::descs, 2);
 }
 
 void DirectX11GraphicModule::CreateVS()
@@ -158,7 +167,7 @@ void DirectX11GraphicModule::CreateSRV()
 {
 	DirectX::TexMetadata md;
 	DirectX::ScratchImage img;
-	HRESULT hr = ::LoadFromWICFile(L"stellive.png", WIC_FLAGS_NONE, &md, img);
+	HRESULT hr = ::LoadFromWICFile(L"images.png", WIC_FLAGS_NONE, &md, img);
 	CHECK(hr);
 
 	hr = ::CreateShaderResourceView(_device.Get(), img.GetImages(), img.GetImageCount(), md, _shaderResourceView.GetAddressOf());
@@ -209,12 +218,12 @@ void DirectX11GraphicModule::RenderBegin()
 	_deviceContext->RSSetViewports(1, &_viewport);
 
 	// IA
-	UINT stride = sizeof(Vertex);
+	UINT stride = sizeof(VertexTextureData);
 	UINT offset = 0;
 
-	_deviceContext->IASetVertexBuffers(0, 1, _geometryTester->GetVertexBuffer().GetAddressOf(), &stride, &offset);
-	_deviceContext->IASetIndexBuffer(_geometryTester->GetIndexBuffer().Get(), DXGI_FORMAT_R32_UINT, 0);
-	_deviceContext->IASetInputLayout(_geometryTester->GetInputLayout().Get());
+	_deviceContext->IASetVertexBuffers(0, 1, _vertexBuffer->GetData().GetAddressOf(), &stride, &offset);
+	_deviceContext->IASetIndexBuffer(_indexBuffer->GetData().Get(), DXGI_FORMAT_R32_UINT, 0);
+	_deviceContext->IASetInputLayout(_inputLayout->GetData().Get());
 	_deviceContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// VS
@@ -233,7 +242,7 @@ void DirectX11GraphicModule::RenderBegin()
 	_deviceContext->OMSetBlendState(_blendState.Get(), nullptr, 0xffffff);
 
 	//_deviceContext->Draw(_geometryTester->GetVertexCount(), 0);
-	_deviceContext->DrawIndexed(_geometryTester->GetIndicesCount(), 0, 0);
+	_deviceContext->DrawIndexed(_geometry->GetIndexCount(), 0, 0);
 
 	Matrix4x4 matScale = Matrix4x4::CreateScale(_localScale.x, _localScale.y, _localScale.z);
 	Matrix4x4 matRotation = Matrix4x4::CreateRotationX(_localRotation.x);

@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
-project(ScalaeEngine LANGUAGES CXX)
+project(ScalaeEngine 
+    DESCRIPTION "3D 그래픽을 위한 라이트 자체 엔진"
+    LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# DirectXTex (기존과 동일)
 add_library(DirectXTex STATIC IMPORTED GLOBAL)
 set_target_properties(DirectXTex PROPERTIES
     IMPORTED_CONFIGURATIONS "Debug;Release"
@@ -24,7 +25,7 @@ list(FILTER ENGINE_SOURCES EXCLUDE REGEX "/(build|out|\\.vs|CMakeFiles)/")
 list(FILTER ENGINE_HEADERS EXCLUDE REGEX "/(build|out|\\.vs|CMakeFiles)/")
 
 # 진입점(wWinMain이 있는 파일)은 라이브러리에서 분리
-set(SCALAE_ENTRY_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Runtime/Private/Main.cpp") # 실제 경로로 수정
+set(SCALAE_ENTRY_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Runtime/Private/Main.cpp")
 list(REMOVE_ITEM ENGINE_SOURCES "${SCALAE_ENTRY_SOURCE}")
 set(SCALAE_ENTRY_SOURCE "${SCALAE_ENTRY_SOURCE}" CACHE INTERNAL "")
 

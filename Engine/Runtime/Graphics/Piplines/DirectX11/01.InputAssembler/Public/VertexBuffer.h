@@ -1,5 +1,5 @@
 #pragma once
-#include "../../../../Geometry/Vertex.h"
+#include "../../../Geometry/VertexData/Public/VertexData.h"
 #include <vector>
 
 class VertexBuffer

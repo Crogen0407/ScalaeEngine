@@ -1,7 +1,12 @@
 #pragma once
 #include "../../IGraphicModule.h"
-#include "../../../Geometry/Vertex.h"
-class GeometryTester;
+#include "../../../Geometry/VertexData/Public/VertexData.h"
+#include "../../../Piplines/DirectX11/01.InputAssembler/Public/VertexBuffer.h"
+#include "../../../Piplines/DirectX11/01.InputAssembler/Public/IndexBuffer.h"
+#include "../../../Piplines/DirectX11/01.InputAssembler/Public/InputLayout.h"
+#include "../../../Geometry/Geometry.h"
+
+class GeometryFactory;
 
 class DirectX11GraphicModule : public IGraphicModule
 {
@@ -46,9 +51,6 @@ private:
 	// Misc
 	D3D11_VIEWPORT _viewport = { 0 };
 
-	// Geometry
-	GeometryTester* _geometryTester;
-														 
 	ComPtr<ID3D11VertexShader> _vertexShader			 = nullptr;
 	ComPtr<ID3DBlob> _vsBlob							 = nullptr;
 	ComPtr<ID3D11PixelShader> _pixelShader				 = nullptr;
@@ -62,6 +64,12 @@ private:
 
 	ComPtr<ID3D11SamplerState> _samplerState		     = nullptr;
 	ComPtr<ID3D11BlendState> _blendState				 = nullptr;
+
+private:
+	shared_ptr<Geometry<VertexTextureData>> _geometry;
+	shared_ptr<VertexBuffer> _vertexBuffer;
+	shared_ptr<IndexBuffer> _indexBuffer;
+	shared_ptr<InputLayout> _inputLayout;
 
 	TransformData _transformData;
 	ComPtr<ID3D11Buffer> _constantBuffer				 = nullptr;
