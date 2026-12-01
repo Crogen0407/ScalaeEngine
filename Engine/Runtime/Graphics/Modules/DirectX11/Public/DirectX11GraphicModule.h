@@ -5,6 +5,9 @@
 #include "../../../Piplines/DirectX11/01.InputAssembler/Public/IndexBuffer.h"
 #include "../../../Piplines/DirectX11/01.InputAssembler/Public/InputLayout.h"
 #include "../../../Geometry/Geometry.h"
+#include "../../../Shaders/DirectX11/Public/Shader.h"
+#include "../../../Shaders/DirectX11/Public/ConstantBuffer.h"
+#include "../../../Shaders/DirectX11/Public/Texture.h"
 
 class GeometryFactory;
 
@@ -41,38 +44,35 @@ public:
 
 private:
 	// DirectX 11 device and context
-	ComPtr<ID3D11Device> _device						 = nullptr;
-	ComPtr<ID3D11DeviceContext> _deviceContext			 = nullptr;
-	ComPtr<IDXGISwapChain> _swapChain					 = nullptr;
-
-	// RTV
-	ComPtr<ID3D11RenderTargetView> _renderTargetView	 = nullptr;
-	
-	// Misc
-	D3D11_VIEWPORT _viewport = { 0 };
-
-	ComPtr<ID3D11VertexShader> _vertexShader			 = nullptr;
-	ComPtr<ID3DBlob> _vsBlob							 = nullptr;
-	ComPtr<ID3D11PixelShader> _pixelShader				 = nullptr;
-	ComPtr<ID3DBlob> _psBlob							 = nullptr;
-														 
-	// RS												 
-	ComPtr<ID3D11RasterizerState> _rasterizerState		 = nullptr;
-
-	// SRV
-	ComPtr<ID3D11ShaderResourceView> _shaderResourceView = nullptr;
-
-	ComPtr<ID3D11SamplerState> _samplerState		     = nullptr;
-	ComPtr<ID3D11BlendState> _blendState				 = nullptr;
+	ComPtr<ID3D11Device> _device						      = nullptr;
+	ComPtr<ID3D11DeviceContext> _deviceContext			      = nullptr;
+	ComPtr<IDXGISwapChain> _swapChain					      = nullptr;
+														      
+	// RTV												      
+	ComPtr<ID3D11RenderTargetView> _renderTargetView	      = nullptr;
+														      
+	// Misc												      
+	D3D11_VIEWPORT _viewport = { 0 };					      
+														      
+	shared_ptr<VertexShader> _vertexShader				      = nullptr;
+	shared_ptr<PixelShader> _pixelShader				      = nullptr;
+														      
+	// RS												      
+	ComPtr<ID3D11RasterizerState> _rasterizerState		      = nullptr;
+														      
+	// SRV												      
+	ComPtr<ID3D11SamplerState> _samplerState		          = nullptr;
+	ComPtr<ID3D11BlendState> _blendState				      = nullptr;
 
 private:
+	shared_ptr<Texture> _texture                              = nullptr;
 	shared_ptr<Geometry<VertexTextureData>> _geometry;
 	shared_ptr<VertexBuffer> _vertexBuffer;
 	shared_ptr<IndexBuffer> _indexBuffer;
 	shared_ptr<InputLayout> _inputLayout;
 
 	TransformData _transformData;
-	ComPtr<ID3D11Buffer> _constantBuffer				 = nullptr;
+	shared_ptr<ConstantBuffer<TransformData>> _constantBuffer = nullptr;
 
 	Vector3D _localPosition = { 0.f, 0.f, 0.f };
 	Vector3D _localRotation = { 0., 0.f, 0.f };

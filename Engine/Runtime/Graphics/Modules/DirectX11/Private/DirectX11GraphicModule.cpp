@@ -9,6 +9,10 @@ void DirectX11GraphicModule::Initialize(HWND hWnd)
 	_indexBuffer = make_shared<IndexBuffer>(_device);
 	_inputLayout = make_shared<InputLayout>(_device);;
 	_geometry = make_shared<Geometry<VertexTextureData>>();
+	_vertexShader = make_shared<VertexShader>(_device);
+	_pixelShader = make_shared<PixelShader>(_device);
+	_constantBuffer = make_shared<ConstantBuffer<TransformData>>(_device, _deviceContext);
+	_texture = make_shared<Texture>(_device);
 
 	CreateRenderTargetView();
 	SetViewport();
@@ -92,21 +96,17 @@ void DirectX11GraphicModule::CreateGeometry()
 
 	_vertexBuffer->Create(_geometry->GetVertices());
 	_indexBuffer->Create(_geometry->GetIndices());
-	_inputLayout->Create(_vsBlob, VertexTextureData::descs, 2);
+	_inputLayout->Create(_vertexShader->GetBlob(), VertexTextureData::descs, 2);
 }
 
 void DirectX11GraphicModule::CreateVS()
 {
-	LoadShaderFormFile(L"Default.hlsl", "VS", "vs_5_0", _vsBlob);
-	HRESULT hr = _device->CreateVertexShader(_vsBlob->GetBufferPointer(), _vsBlob->GetBufferSize(), nullptr, _vertexShader.GetAddressOf());
-	CHECK(hr);
+	_vertexShader->Create(L"Default.hlsl", "VS", "vs_5_0");
 }
 
 void DirectX11GraphicModule::CreatePS()
 {
-	LoadShaderFormFile(L"Default.hlsl", "PS", "ps_5_0", _psBlob);
-	HRESULT hr = _device->CreatePixelShader(_psBlob->GetBufferPointer(), _psBlob->GetBufferSize(), nullptr, _pixelShader.GetAddressOf());
-	CHECK(hr);
+	_pixelShader->Create(L"Default.hlsl", "PS", "ps_5_0");
 }
 
 void DirectX11GraphicModule::CreateRasterizerState()
@@ -165,26 +165,12 @@ void DirectX11GraphicModule::CreateBlendState()
 
 void DirectX11GraphicModule::CreateSRV()
 {
-	DirectX::TexMetadata md;
-	DirectX::ScratchImage img;
-	HRESULT hr = ::LoadFromWICFile(L"images.png", WIC_FLAGS_NONE, &md, img);
-	CHECK(hr);
-
-	hr = ::CreateShaderResourceView(_device.Get(), img.GetImages(), img.GetImageCount(), md, _shaderResourceView.GetAddressOf());
-	CHECK(hr);
+	_texture->Create(L"stellive.png");
 }
 
 void DirectX11GraphicModule::CreateConstantBuffer()
 {
-	D3D11_BUFFER_DESC desc;
-	ZeroMemory(&desc, sizeof(desc));
-	desc.Usage = D3D11_USAGE_DYNAMIC;
-	desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-	desc.ByteWidth = sizeof(TransformData);
-	desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-
-	HRESULT hr = _device->CreateBuffer(&desc, nullptr, _constantBuffer.GetAddressOf());
-	CHECK(hr);
+	_constantBuffer->Create();
 }
 
 void DirectX11GraphicModule::LoadShaderFormFile(const wstring& path, const string& name, const string& version, ComPtr<ID3DBlob>& blob)
@@ -227,15 +213,15 @@ void DirectX11GraphicModule::RenderBegin()
 	_deviceContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// VS
-	_deviceContext->VSSetShader(_vertexShader.Get(), nullptr, 0);
-	_deviceContext->VSSetConstantBuffers(0, 1, _constantBuffer.GetAddressOf());
+	_deviceContext->VSSetShader(_vertexShader->Get().Get(), nullptr, 0);
+	_deviceContext->VSSetConstantBuffers(0, 1, _constantBuffer->Get().GetAddressOf());
 
 	// RS
 	_deviceContext->RSSetState(_rasterizerState.Get());
 
 	// PS
-	_deviceContext->PSSetShader(_pixelShader.Get(), nullptr, 0);
-	_deviceContext->PSSetShaderResources(0, 1, _shaderResourceView.GetAddressOf());
+	_deviceContext->PSSetShader(_pixelShader->Get().Get(), nullptr, 0);
+	_deviceContext->PSSetShaderResources(0, 1, _texture->Get().GetAddressOf());
 	_deviceContext->PSSetSamplers(0, 1, _samplerState.GetAddressOf());
 
 	// OM
@@ -255,12 +241,7 @@ void DirectX11GraphicModule::RenderBegin()
 	_transformData.matWorld = matWorld;
 	//_transformData
 
-	D3D11_MAPPED_SUBRESOURCE subResource;
-	ZeroMemory(&subResource, sizeof(subResource));
-
-	_deviceContext->Map(_constantBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &subResource);
-	memcpy(subResource.pData, &_transformData, sizeof(_transformData));
-	_deviceContext->Unmap(_constantBuffer.Get(), 0);
+	_constantBuffer->CopyData(_transformData);
 }
 
 void DirectX11GraphicModule::RenderEnd()
