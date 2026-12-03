@@ -10,7 +10,8 @@ public:
 	template<typename T>
 	void Create(const vector<T>& vertices)
 	{
-		Stride = sizeof(T);
+		Stride.value = sizeof(T);
+		Offset = 0;
 		Count = static_cast<UINT>(vertices.size());
 
 		D3D11_BUFFER_DESC desc;

@@ -1,31 +1,15 @@
 #include "DirectX11GraphicModule.h"
 #include "../../../Geometry/GeometryFactory/Public/GeometryFactory.h"
+#include "../../../../../Sources/Developer/GameObjects/Public/GameObject.h"
 
 void DirectX11GraphicModule::Initialize(HWND hWnd)
 {
 	CeateDeviceAndSwapChain(hWnd);
-
-	_vertexBuffer = make_shared<VertexBuffer>(_device);
-	_indexBuffer = make_shared<IndexBuffer>(_device);
-	_inputLayout = make_shared<InputLayout>(_device);;
-	_geometry = make_shared<Geometry<VertexTextureData>>();
-	_vertexShader = make_shared<VertexShader>(_device);
-	_pixelShader = make_shared<PixelShader>(_device);
-	_constantBuffer = make_shared<ConstantBuffer<TransformData>>(_device, _deviceContext);
-	_texture = make_shared<Texture>(_device);
-
 	CreateRenderTargetView();
 	SetViewport();
 
-	CreateVS();
-	CreatePS();
-	CreateGeometry();
-
-	CreateRasterizerState();
-	CreateSamplerState();
-	CreateBlendState();
-	CreateSRV();
-	CreateConstantBuffer();
+	_pipeline = make_shared<Pipeline>(_deviceContext);
+	_gameObject = make_shared<GameObject>(_device, _deviceContext);
 }
 
 void DirectX11GraphicModule::CeateDeviceAndSwapChain(HWND hWnd)
@@ -90,158 +74,17 @@ void DirectX11GraphicModule::SetViewport()
 	_viewport.MaxDepth = 1.f;
 }
 
-void DirectX11GraphicModule::CreateGeometry()
-{
-	GeometryFactory::CreateRectangle(_geometry);
-
-	_vertexBuffer->Create(_geometry->GetVertices());
-	_indexBuffer->Create(_geometry->GetIndices());
-	_inputLayout->Create(_vertexShader->GetBlob(), VertexTextureData::descs, 2);
-}
-
-void DirectX11GraphicModule::CreateVS()
-{
-	_vertexShader->Create(L"Default.hlsl", "VS", "vs_5_0");
-}
-
-void DirectX11GraphicModule::CreatePS()
-{
-	_pixelShader->Create(L"Default.hlsl", "PS", "ps_5_0");
-}
-
-void DirectX11GraphicModule::CreateRasterizerState()
-{
-	D3D11_RASTERIZER_DESC desc;
-	ZeroMemory(&desc, sizeof(desc));
-	desc.FillMode = D3D11_FILL_SOLID;
-	desc.CullMode = D3D11_CULL_BACK;
-	desc.FrontCounterClockwise = false;
-
-	HRESULT hr = _device->CreateRasterizerState(&desc, _rasterizerState.GetAddressOf());
-	CHECK(hr);
-}
-
-void DirectX11GraphicModule::CreateSamplerState()
-{
-	D3D11_SAMPLER_DESC desc;
-	ZeroMemory(&desc, sizeof(desc));
-	desc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
-	desc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
-	desc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
-	desc.BorderColor[0] = 1;
-	desc.BorderColor[1] = 0;
-	desc.BorderColor[2] = 0;
-	desc.BorderColor[3] = 1;
-	desc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
-	desc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
-	desc.MaxAnisotropy = 16;
-	desc.MaxLOD = FLT_MAX;
-	desc.MinLOD = FLT_MIN;
-	desc.MipLODBias = 0.0f;
-
-	HRESULT hr = _device->CreateSamplerState(&desc, _samplerState.GetAddressOf());
-	CHECK(hr);
-}
-
-void DirectX11GraphicModule::CreateBlendState()
-{
-	D3D11_BLEND_DESC desc;
-	ZeroMemory(&desc, sizeof(desc));
-	desc.AlphaToCoverageEnable = false;
-	desc.IndependentBlendEnable = false;
-
-	desc.RenderTarget[0].BlendEnable = true;
-	desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-	desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
-	desc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-	desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-	desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
-	desc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
-	desc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-
-	HRESULT hr = _device->CreateBlendState(&desc, _blendState.GetAddressOf());
-	CHECK(hr);
-}
-
-void DirectX11GraphicModule::CreateSRV()
-{
-	_texture->Create(L"stellive.png");
-}
-
-void DirectX11GraphicModule::CreateConstantBuffer()
-{
-	_constantBuffer->Create();
-}
-
-void DirectX11GraphicModule::LoadShaderFormFile(const wstring& path, const string& name, const string& version, ComPtr<ID3DBlob>& blob)
-{
-	const UINT compileFlags = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-	HRESULT hr = ::D3DCompileFromFile(
-		path.c_str(),
-		nullptr,
-		D3D_COMPILE_STANDARD_FILE_INCLUDE,
-		name.c_str(),
-		version.c_str(),
-		compileFlags,
-		0,
-		blob.GetAddressOf(),
-		nullptr
-	);
-
-	wchar_t cwd[MAX_PATH];
-	::GetCurrentDirectoryW(MAX_PATH, cwd);
-	::OutputDebugStringW((wstring(L"CWD: ") + cwd + L"\n").c_str());
-
-	CHECK(hr);
-}
-
 void DirectX11GraphicModule::RenderBegin()
 {
+	_gameObject->Update();
+
 	// Clear the render target view
 	const Color clearColor = { 0.0f, 0.2f, 0.4f, 1.0f }; // RGBA
 	_deviceContext->OMSetRenderTargets(1, _renderTargetView.GetAddressOf(), nullptr);
 	_deviceContext->ClearRenderTargetView(_renderTargetView.Get(), clearColor);
 	_deviceContext->RSSetViewports(1, &_viewport);
 
-	// IA
-	UINT stride = sizeof(VertexTextureData);
-	UINT offset = 0;
-
-	_deviceContext->IASetVertexBuffers(0, 1, _vertexBuffer->GetData().GetAddressOf(), &stride, &offset);
-	_deviceContext->IASetIndexBuffer(_indexBuffer->GetData().Get(), DXGI_FORMAT_R32_UINT, 0);
-	_deviceContext->IASetInputLayout(_inputLayout->GetData().Get());
-	_deviceContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-	// VS
-	_deviceContext->VSSetShader(_vertexShader->Get().Get(), nullptr, 0);
-	_deviceContext->VSSetConstantBuffers(0, 1, _constantBuffer->Get().GetAddressOf());
-
-	// RS
-	_deviceContext->RSSetState(_rasterizerState.Get());
-
-	// PS
-	_deviceContext->PSSetShader(_pixelShader->Get().Get(), nullptr, 0);
-	_deviceContext->PSSetShaderResources(0, 1, _texture->Get().GetAddressOf());
-	_deviceContext->PSSetSamplers(0, 1, _samplerState.GetAddressOf());
-
-	// OM
-	_deviceContext->OMSetBlendState(_blendState.Get(), nullptr, 0xffffff);
-
-	//_deviceContext->Draw(_geometryTester->GetVertexCount(), 0);
-	_deviceContext->DrawIndexed(_geometry->GetIndexCount(), 0, 0);
-
-	Matrix4x4 matScale = Matrix4x4::CreateScale(_localScale.x, _localScale.y, _localScale.z);
-	Matrix4x4 matRotation = Matrix4x4::CreateRotationX(_localRotation.x);
-	matRotation *= Matrix4x4::CreateRotationY(_localRotation.y);
-	matRotation *= Matrix4x4::CreateRotationZ(_localRotation.z);
-	Matrix4x4 matTranslation = Matrix4x4::CreateTranslation(_localPosition.x, _localPosition.y, _localPosition.z);
-
-	Matrix4x4 matWorld = matScale * matRotation * matTranslation;
-
-	_transformData.matWorld = matWorld;
-	//_transformData
-
-	_constantBuffer->CopyData(_transformData);
+	_gameObject->Render(_pipeline);
 }
 
 void DirectX11GraphicModule::RenderEnd()
