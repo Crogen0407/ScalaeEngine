@@ -38,6 +38,8 @@ GameObject::GameObject(ComPtr<ID3D11Device> device, ComPtr<ID3D11DeviceContext> 
 
 	_samplerState = make_shared<SamplerState>(device);
 	_samplerState->Create();
+
+	_transform->Initialize();
 }
 
 GameObject::~GameObject()
@@ -47,16 +49,11 @@ GameObject::~GameObject()
 
 void GameObject::Update()
 {
-	Matrix4x4 matScale = Matrix4x4::CreateScale(_localScale.x, _localScale.y, _localScale.z);
-	Matrix4x4 matRotation = Matrix4x4::CreateRotationX(_localRotation.x);
-	matRotation *= Matrix4x4::CreateRotationY(_localRotation.y);
-	matRotation *= Matrix4x4::CreateRotationZ(_localRotation.z);
-	Matrix4x4 matTranslation = Matrix4x4::CreateTranslation(_localPosition.x, _localPosition.y, _localPosition.z);
+	Vector3D pos = _transform->GetPosition();
+	pos.x += 0.001f;
+	_transform->SetPosition(pos);
 
-	Matrix4x4 matWorld = matScale * matRotation * matTranslation;
-
-	_transformData.matWorld = matWorld;
-	//_transformData
+	_transformData.matWorld = _transform->GetWorldMatrix();
 
 	_constantBuffer->CopyData(_transformData);
 }

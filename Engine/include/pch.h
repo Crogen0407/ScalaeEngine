@@ -29,6 +29,7 @@ using std::string;
 #include "DirectXTex.h"
 #include "DirectXTex.inl"
 #include "SimpleMath.h"
+#include "SimpleMath.inl"
 using namespace DirectX;
 using namespace Microsoft::WRL;
 using namespace std;

@@ -1,6 +1,6 @@
 #include "DirectX11GraphicModule.h"
 #include "../../../Geometry/GeometryFactory/Public/GeometryFactory.h"
-#include "../../../../../Sources/Developer/GameObjects/Public/GameObject.h"
+#include "../../../../../Sources/Developer/GameObject/Public/GameObject.h"
 
 void DirectX11GraphicModule::Initialize(HWND hWnd)
 {

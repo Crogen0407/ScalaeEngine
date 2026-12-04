@@ -11,6 +11,8 @@
 #include "../../../Piplines/DirectX11/03.Rasterizer/Public/RasterizerState.h"
 #include "../../../Piplines/DirectX11/03.Rasterizer/Public/SamplerState.h"
 #include "../../../Piplines/DirectX11/05.OutputMerger/Public/BlendState.h"
+#include "../../Components/Transform/Public/Transform.h"
+
 class Pipeline;
 
 class GameObject
@@ -41,7 +43,5 @@ private:
 	TransformData _transformData;
 	shared_ptr<ConstantBuffer<TransformData>> _constantBuffer = nullptr;
 
-	Vector3D _localPosition = { 0.f, 0.f, 0.f };
-	Vector3D _localRotation = { 0., 0.f, 0.f };
-	Vector3D _localScale = { 1.0f, 1.0f, 1.0f };
+	shared_ptr<Transform> _transform = make_shared<Transform>();
 };
